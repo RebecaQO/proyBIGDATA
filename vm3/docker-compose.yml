@@ -1,0 +1,113 @@
+networks:
+  bigdata:
+    driver: bridge
+
+services:
+  kafka:
+    image: apache/kafka:4.1.1
+    container_name: kafka
+    profiles: ["core"]
+    restart: unless-stopped
+    networks:
+      - bigdata
+    ports:
+      - "${SELF_IP}:9092:9092"
+      - "${SELF_IP}:9093:9093"
+    mem_limit: ${MEM_KAFKA}
+    labels:
+      project: judicial-bigdata
+      vm: vm3
+    environment:
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID}
+      KAFKA_NODE_ID: ${NODE_ID}
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://${SELF_IP}:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@${VM1_IP}:9093,2@${VM2_IP}:9093,3@${VM3_IP}:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP}
+    volumes:
+      - ./kafka/data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  datanode:
+    image: judicial/hadoop-spark:1.0
+    container_name: datanode
+    profiles: ["core"]
+    restart: unless-stopped
+    network_mode: host
+    command: ["datanode"]
+    mem_limit: ${MEM_DATANODE}
+    labels:
+      project: judicial-bigdata
+      vm: vm3
+    volumes:
+      - ./hdfs/datanode:/data/datanode
+      - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://${SELF_IP}:9864/jmx >/dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  nodemanager:
+    image: judicial/hadoop-spark:1.0
+    container_name: nodemanager
+    profiles: ["core"]
+    restart: unless-stopped
+    network_mode: host
+    command: ["nodemanager"]
+    mem_limit: ${MEM_NM}
+    labels:
+      project: judicial-bigdata
+      vm: vm3
+    volumes:
+      - ./yarn/nm-local:/data/nm-local
+      - ./yarn/nm-logs:/data/nm-logs
+      - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hadoop/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://${SELF_IP}:8042/ws/v1/node/info >/dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  trino-worker:
+    image: trinodb/trino:484
+    container_name: trino-worker
+    profiles: ["serving"]
+    restart: unless-stopped
+    networks:
+      - bigdata
+    ports:
+      - "${SELF_IP}:8080:8080"
+    mem_limit: ${MEM_TRINO_WORKER}
+    labels:
+      project: judicial-bigdata
+      vm: vm3
+    volumes:
+      - ./config/trino-worker:/etc/trino:ro
+      - ./trino/data:/data/trino
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s

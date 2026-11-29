@@ -1,0 +1,42 @@
+# Entornos y secretos
+.env
+**/.env
+
+# Archivos de configuración renderizados desde *.tmpl
+vm*/config/**/*.xml
+vm*/config/**/*.properties
+vm*/config/**/*.conf
+!vm*/config/**/*.tmpl
+!vm*/config/**/capacity-scheduler.xml
+!vm*/config/**/jvm.config
+!vm*/config/**/superset_config.py
+!vm*/config/**/init-superset-db.sql
+
+# Persistencia local de contenedores (bind mounts)
+vm*/kafka/
+vm*/minio/
+vm*/postgres/
+vm*/hdfs/
+vm*/yarn/
+vm*/superset/home/
+vm*/trino/
+
+# JARs descargados
+vm*/jars/
+
+# Datos generados localmente (conservar muestras)
+vm1/data/*
+!vm1/data/.gitkeep
+!vm1/data/muestras/
+
+# Evidencias generadas en ejecución (conservar .gitkeep)
+evidencias/*
+!evidencias/.gitkeep
+
+# Python / OS / IDE
+__pycache__/
+*.pyc
+.venv/
+*.log
+.DS_Store
+Thumbs.db
