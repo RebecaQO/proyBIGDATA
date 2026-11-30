@@ -6,6 +6,7 @@ spark.driver.bindAddress                  0.0.0.0
 spark.driver.port                         7078
 spark.blockManager.port                   7079
 spark.driver.memory                       ${SPARK_DRIVER_MEMORY}
+spark.driver.extraClassPath               /opt/jars/spark/*
 spark.executor.instances                  ${SPARK_EXECUTOR_INSTANCES}
 spark.executor.memory                     ${SPARK_EXECUTOR_MEMORY}
 spark.executor.cores                      ${SPARK_EXECUTOR_CORES}
