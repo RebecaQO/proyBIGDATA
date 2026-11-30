@@ -4,6 +4,8 @@ networks:
 
 volumes:
   trino-data:
+  yarn-nm-local:
+  yarn-nm-logs:
 
 services:
   kafka:
@@ -42,10 +44,10 @@ services:
       - ./kafka/data:/var/lib/kafka/data
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
-      interval: 15s
-      timeout: 10s
-      retries: 10
-      start_period: 60s
+      interval: 20s
+      timeout: 15s
+      retries: 15
+      start_period: 90s
 
   minio:
     image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
@@ -202,8 +204,8 @@ services:
       project: judicial-bigdata
       vm: vm1
     volumes:
-      - ./yarn/nm-local:/data/nm-local
-      - ./yarn/nm-logs:/data/nm-logs
+      - yarn-nm-local:/data/nm-local
+      - yarn-nm-logs:/data/nm-logs
       - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
       - ./config/hadoop/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
     healthcheck:
@@ -267,11 +269,11 @@ services:
       - ./config/trino-coordinator:/etc/trino:ro
       - trino-data:/data/trino
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info >/dev/null"]
-      interval: 15s
-      timeout: 10s
+      test: ["CMD-SHELL", "curl -sf --max-time 20 http://localhost:8080/v1/info >/dev/null"]
+      interval: 30s
+      timeout: 25s
       retries: 10
-      start_period: 60s
+      start_period: 90s
 
   superset:
     build:
