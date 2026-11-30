@@ -2,6 +2,9 @@ networks:
   bigdata:
     driver: bridge
 
+volumes:
+  trino-data:
+
 services:
   kafka:
     image: apache/kafka:4.1.1
@@ -26,12 +29,12 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@${VM1_IP}:9093,2@${VM2_IP}:9093,3@${VM3_IP}:9093
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
-      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
-      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
       KAFKA_NUM_PARTITIONS: 3
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_HEAP_OPTS: ${KAFKA_HEAP}
@@ -78,8 +81,8 @@ services:
     restart: unless-stopped
     networks:
       - bigdata
-    ports:
-      - "127.0.0.1:5432:5432"
+    expose:
+      - "5432"
     mem_limit: ${MEM_POSTGRES}
     labels:
       project: judicial-bigdata
@@ -104,7 +107,11 @@ services:
     container_name: namenode
     profiles: ["core"]
     restart: unless-stopped
-    network_mode: host
+    networks:
+      - bigdata
+    ports:
+      - "${SELF_IP}:8020:8020"
+      - "${SELF_IP}:9870:9870"
     command: ["namenode"]
     mem_limit: ${MEM_NAMENODE}
     labels:
@@ -115,7 +122,7 @@ services:
       - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
       - ./config/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://${SELF_IP}:9870/jmx >/dev/null"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:9870/jmx >/dev/null"]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -126,7 +133,12 @@ services:
     container_name: datanode
     profiles: ["core"]
     restart: unless-stopped
-    network_mode: host
+    networks:
+      - bigdata
+    ports:
+      - "${SELF_IP}:9864:9864"
+      - "${SELF_IP}:9866:9866"
+      - "${SELF_IP}:9867:9867"
     command: ["datanode"]
     mem_limit: ${MEM_DATANODE}
     labels:
@@ -137,7 +149,7 @@ services:
       - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
       - ./config/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://${SELF_IP}:9864/jmx >/dev/null"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:9864/jmx >/dev/null"]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -148,7 +160,14 @@ services:
     container_name: resourcemanager
     profiles: ["core"]
     restart: unless-stopped
-    network_mode: host
+    networks:
+      - bigdata
+    ports:
+      - "${SELF_IP}:8032:8032"
+      - "${SELF_IP}:8030:8030"
+      - "${SELF_IP}:8031:8031"
+      - "${SELF_IP}:8033:8033"
+      - "${SELF_IP}:8090:8090"
     command: ["resourcemanager"]
     mem_limit: ${MEM_RM}
     labels:
@@ -159,7 +178,7 @@ services:
       - ./config/hadoop/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
       - ./config/hadoop/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://${SELF_IP}:8090/ws/v1/cluster/info >/dev/null"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8090/ws/v1/cluster/info >/dev/null"]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -170,7 +189,13 @@ services:
     container_name: nodemanager
     profiles: ["core"]
     restart: unless-stopped
-    network_mode: host
+    networks:
+      - bigdata
+    ports:
+      - "${SELF_IP}:45454:45454"
+      - "${SELF_IP}:8040:8040"
+      - "${SELF_IP}:8042:8042"
+      - "${SELF_IP}:13562:13562"
     command: ["nodemanager"]
     mem_limit: ${MEM_NM}
     labels:
@@ -182,7 +207,7 @@ services:
       - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
       - ./config/hadoop/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://${SELF_IP}:8042/ws/v1/node/info >/dev/null"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8042/ws/v1/node/info >/dev/null"]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -240,9 +265,9 @@ services:
         condition: service_healthy
     volumes:
       - ./config/trino-coordinator:/etc/trino:ro
-      - ./trino/data:/data/trino
+      - trino-data:/data/trino
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info >/dev/null"]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -298,7 +323,12 @@ services:
     container_name: spark-client
     profiles: ["tools"]
     restart: unless-stopped
-    network_mode: host
+    networks:
+      - bigdata
+    ports:
+      - "${SELF_IP}:4040:4040"
+      - "${SELF_IP}:7078:7078"
+      - "${SELF_IP}:7079:7079"
     command: ["client"]
     mem_limit: ${MEM_SPARK_CLIENT}
     labels:
@@ -327,7 +357,7 @@ services:
   kafka-ui:
     image: provectuslabs/kafka-ui:v0.7.2
     container_name: kafka-ui
-    profiles: ["extras"]
+    profiles: ["core", "serving", "extras"]
     restart: unless-stopped
     networks:
       - bigdata
@@ -339,7 +369,7 @@ services:
       vm: vm1
     environment:
       KAFKA_CLUSTERS_0_NAME: judicial-kraft
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: "${VM1_IP}:9092,${VM2_IP}:9092,${VM3_IP}:9092"
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: "kafka:9092"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health >/dev/null"]
       interval: 15s

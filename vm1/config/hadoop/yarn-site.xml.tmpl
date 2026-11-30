@@ -2,27 +2,35 @@
 <configuration>
   <property>
     <name>yarn.resourcemanager.hostname</name>
-    <value>${VM1_IP}</value>
+    <value>resourcemanager</value>
+  </property>
+  <property>
+    <name>yarn.resourcemanager.bind-host</name>
+    <value>0.0.0.0</value>
   </property>
   <property>
     <name>yarn.resourcemanager.webapp.address</name>
-    <value>${VM1_IP}:8090</value>
+    <value>0.0.0.0:8090</value>
   </property>
   <property>
     <name>yarn.nodemanager.hostname</name>
-    <value>${SELF_IP}</value>
+    <value>nodemanager</value>
+  </property>
+  <property>
+    <name>yarn.nodemanager.bind-host</name>
+    <value>0.0.0.0</value>
   </property>
   <property>
     <name>yarn.nodemanager.address</name>
-    <value>${SELF_IP}:45454</value>
+    <value>0.0.0.0:45454</value>
   </property>
   <property>
     <name>yarn.nodemanager.localizer.address</name>
-    <value>${SELF_IP}:8040</value>
+    <value>0.0.0.0:8040</value>
   </property>
   <property>
     <name>yarn.nodemanager.webapp.address</name>
-    <value>${SELF_IP}:8042</value>
+    <value>0.0.0.0:8042</value>
   </property>
   <property>
     <name>yarn.nodemanager.resource.memory-mb</name>

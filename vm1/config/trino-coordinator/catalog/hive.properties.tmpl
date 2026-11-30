@@ -1,8 +1,8 @@
 connector.name=hive
-hive.metastore.uri=thrift://${VM1_IP}:9083
+hive.metastore.uri=thrift://hive-metastore:9083
 hive.non-managed-table-writes-enabled=true
 fs.native-s3.enabled=true
-s3.endpoint=http://${VM1_IP}:9000
+s3.endpoint=http://minio:9000
 s3.region=us-east-1
 s3.path-style-access=true
 s3.aws-access-key=${MINIO_ROOT_USER}

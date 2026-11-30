@@ -6,7 +6,7 @@
   </property>
   <property>
     <name>dfs.namenode.rpc-address</name>
-    <value>${VM1_IP}:8020</value>
+    <value>namenode:8020</value>
   </property>
   <property>
     <name>dfs.namenode.rpc-bind-host</name>
@@ -14,7 +14,7 @@
   </property>
   <property>
     <name>dfs.namenode.http-address</name>
-    <value>${VM1_IP}:9870</value>
+    <value>namenode:9870</value>
   </property>
   <property>
     <name>dfs.namenode.http-bind-host</name>
@@ -30,19 +30,19 @@
   </property>
   <property>
     <name>dfs.datanode.hostname</name>
-    <value>${SELF_IP}</value>
+    <value>datanode</value>
   </property>
   <property>
     <name>dfs.datanode.address</name>
-    <value>${SELF_IP}:9866</value>
+    <value>0.0.0.0:9866</value>
   </property>
   <property>
     <name>dfs.datanode.http.address</name>
-    <value>${SELF_IP}:9864</value>
+    <value>0.0.0.0:9864</value>
   </property>
   <property>
     <name>dfs.datanode.ipc.address</name>
-    <value>${SELF_IP}:9867</value>
+    <value>0.0.0.0:9867</value>
   </property>
   <property>
     <name>dfs.client.use.datanode.hostname</name>
